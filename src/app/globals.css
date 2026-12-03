@@ -1,0 +1,409 @@
+@import "tailwindcss";
+
+/* ───────────── Colores: escala de grises + naranja ───────────── */
+:root {
+  --background: #f4f4f4;
+  --surface: #ffffff;
+  --surface-strong: #e9e9e9;
+  --foreground: #111111;
+  --muted: #6b6b6b;
+  --line: rgb(0 0 0 / 0.07);
+
+  --accent: #f0600a; /* rellenos: botones, FAB */
+  --accent-strong: #d24f04; /* rellenos apretados */
+  --accent-ink: #c2470a; /* texto naranja sobre fondo claro (contraste AA) */
+  --accent-soft: rgb(240 96 10 / 0.12);
+
+  --danger: #d92d20;
+
+  /* Curvas: fuertes, nunca ease-in en la interfaz */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --surface: #171717;
+    --surface-strong: #262626;
+    --foreground: #f4f4f4;
+    --muted: #9c9c9c;
+    --line: rgb(255 255 255 / 0.08);
+
+    --accent: #ff6d1a;
+    --accent-strong: #e85c0c;
+    --accent-ink: #ff8a45;
+    --accent-soft: rgb(255 109 26 / 0.16);
+
+    --danger: #ff5a4f;
+
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-strong: var(--surface-strong);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  /* En el iPhone usa SF Pro: ya trae tamaño óptico y tracking afinado */
+  --font-sans: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif;
+}
+
+/* ───────────── Base "nativa" ───────────── */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+html,
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  overscroll-behavior: none;
+}
+
+button,
+a,
+[role="button"],
+label {
+  touch-action: manipulation;
+}
+
+button,
+[role="button"] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+img {
+  -webkit-touch-callout: none;
+}
+
+input,
+textarea,
+select {
+  font-size: 16px; /* menos de 16px y Safari hace zoom al tocar */
+}
+
+/* ───────────── Componentes ───────────── */
+@layer components {
+  .field {
+    @apply w-full rounded-2xl border border-line bg-surface px-4 py-3 text-foreground outline-none placeholder:text-muted/70;
+    transition:
+      border-color 160ms ease,
+      box-shadow 160ms ease;
+  }
+  .field:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+
+  /* Todo lo que se toca se achica un poquito al apretar: respuesta inmediata */
+  .pressable {
+    transition: transform 160ms var(--ease-out);
+  }
+  .pressable:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .btn {
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-2xl px-5 text-[16px] font-semibold;
+    transition:
+      transform 160ms var(--ease-out),
+      background-color 160ms ease,
+      color 160ms ease;
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .btn:disabled {
+    @apply cursor-not-allowed opacity-40;
+  }
+  .btn-primary {
+    @apply bg-accent text-white;
+  }
+  .btn-primary:active:not(:disabled) {
+    background: var(--accent-strong);
+  }
+  .btn-secondary {
+    @apply border border-line bg-surface text-foreground;
+  }
+  .btn-secondary:active:not(:disabled) {
+    background: var(--surface-strong);
+  }
+
+  .icon-btn {
+    @apply inline-flex h-9 w-9 items-center justify-center rounded-full bg-surface-strong/80 text-foreground;
+    transition: transform 160ms var(--ease-out);
+  }
+  .icon-btn:active {
+    transform: scale(0.92);
+  }
+
+  /* Material translúcido estilo iOS: el contenido pasa por abajo */
+  .material {
+    background: color-mix(in srgb, var(--background) 74%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+  }
+  .material-dark {
+    background: rgb(20 20 20 / 0.55);
+    color: #fff;
+    -webkit-backdrop-filter: blur(12px) saturate(160%);
+    backdrop-filter: blur(12px) saturate(160%);
+  }
+
+  .card {
+    @apply rounded-[20px] border border-line bg-surface;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Tipografía: tracking negativo en títulos grandes, como iOS */
+.large-title {
+  font-size: 34px;
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.title-2 {
+  font-size: 22px;
+  line-height: 1.18;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* ───────────── Movimiento ───────────── */
+
+/* Hoja inferior (Agregar, Ajustes): sube con la curva de los cajones de iOS, baja más rápido */
+.sheet-backdrop {
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+.sheet-backdrop[data-state="open"] {
+  opacity: 1;
+}
+.sheet-panel {
+  transform: translateY(100%);
+  transition: transform 240ms var(--ease-out);
+}
+.sheet-panel[data-state="open"] {
+  transform: translateY(0);
+  transition: transform 440ms var(--ease-drawer);
+}
+.sheet-panel[data-dragging="true"] {
+  transition: none;
+}
+
+/* Detalle: entra desde la derecha y sale por el mismo lado (como "Volver" en iOS) */
+.push-page {
+  transform: translateX(100%);
+  transition: transform 260ms var(--ease-out);
+  box-shadow: -12px 0 40px rgb(0 0 0 / 0.12);
+}
+.push-page[data-state="open"] {
+  transform: translateX(0);
+  transition: transform 440ms var(--ease-drawer);
+}
+.push-page[data-dragging="true"] {
+  transition: none;
+}
+
+/* Aviso flotante: transiciones (no keyframes) para que se pueda interrumpir */
+.toast {
+  transition:
+    transform 400ms var(--ease-out),
+    opacity 300ms ease;
+}
+.toast[data-visible="false"] {
+  transform: translateY(14px) scale(0.96);
+  opacity: 0;
+}
+
+/* Entrada escalonada de la grilla, solo la primera vez que carga */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+.rise-in {
+  animation: rise-in 420ms var(--ease-out) both;
+}
+
+/* Cambio de paso dentro de una hoja */
+@keyframes fade-step {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.fade-step {
+  animation: fade-step 220ms var(--ease-out);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.spinner {
+  animation: spin 700ms linear infinite;
+}
+
+/* Brillo que recorre la etiqueta "Clasificando" */
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+.shimmer {
+  background-image: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.35) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+/* ───────────── Accesibilidad ───────────── */
+@media (prefers-reduced-motion: reduce) {
+  .sheet-panel,
+  .sheet-panel[data-state="open"] {
+    transform: none !important;
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+  .sheet-panel[data-state="open"] {
+    opacity: 1;
+  }
+  .push-page,
+  .push-page[data-state="open"] {
+    transform: none !important;
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+  .push-page[data-state="open"] {
+    opacity: 1;
+  }
+  .toast[data-visible="false"] {
+    transform: none;
+  }
+  .rise-in,
+  .fade-step {
+    animation: none;
+  }
+  .shimmer {
+    animation: none;
+    background-image: none;
+  }
+  .pressable:active:not(:disabled),
+  .btn:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .material {
+    background: var(--background);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .material-dark {
+    background: rgb(20 20 20 / 0.9);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: light) {
+  :root {
+    --line: rgb(0 0 0 / 0.25);
+    --muted: #4a4a4a;
+  }
+}
+
+/* Estrella / tilde: un pequeño "pop" al activarse (solo cuando cambia, no en cada render) */
+@keyframes star-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.star-pop {
+  animation: star-pop 360ms var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .star-pop {
+    animation: none;
+  }
+}
+
+/* ───────────── Hábitos: paleta validada (daltonismo) para claro y oscuro ───────────── */
+:root {
+  --hc-naranja: #f47230;
+  --hc-azul: #257de0;
+  --hc-turquesa: #00b894;
+  --hc-amarillo: #f2a600;
+  --hc-rosa: #ee7fac;
+  --hc-verde: #008a17;
+  --hc-violeta: #6a4ce2;
+  --hc-rojo: #ec4647;
+  --tabbar-h: calc(env(safe-area-inset-bottom, 0px) + 3.25rem);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --hc-naranja: #e76624;
+    --hc-azul: #338ced;
+    --hc-turquesa: #00a888;
+    --hc-amarillo: #d28e05;
+    --hc-rosa: #e24d8b;
+    --hc-verde: #0aac23;
+    --hc-violeta: #9887ef;
+    --hc-rojo: #eb6263;
+  }
+}
+
+/* Celda de un día: el tilde aparece con un pop chiquito */
+@keyframes check-in {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.4;
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.check-in {
+  animation: check-in 300ms var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .check-in {
+    animation: none;
+  }
+}
