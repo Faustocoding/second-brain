@@ -1,138 +1,142 @@
-# 🧠 Second Brain (Segundo Cerebro)
+# 🧠 Second Brain
 
-**Tus fotos, PDFs y notas, siempre a mano. Con recordatorios, vencimientos y hábitos.**
-Una web app para el iPhone (se instala en la pantalla de inicio) que podés hostear gratis con tu propia cuenta de Supabase y Vercel.
+**English** · [Español](README.es.md)
 
-La **IA es opcional**: con una clave de Claude, la app clasifica todo sola y entiende búsquedas como *"la factura de luz de marzo"*. Sin clave funciona igual; solo se apagan esas partes.
+**Your photos, PDFs and notes, always at hand. Plus reminders, expiry dates and habits.**
+A web app for the iPhone (it installs on the home screen) that you can host for free on your own Supabase and Vercel accounts.
 
-![Capturas de Second Brain](docs/screenshots/portada.png)
+**AI is optional.** With a Claude API key, the app files everything for you and understands searches like *"the electricity bill from March"*. Without a key it still works; only those features turn off.
+
+> The app's interface is in Spanish (Argentina). Categories, prompts and texts are easy to change; see [Customize](#customize).
+
+![Second Brain screenshots](docs/screenshots/portada.png)
 
 ---
 
-## Qué hace
+## Features
 
-- **Memoria**: guardá fotos (también HEIC del iPhone), PDFs y notas. Varias fotos pueden ir en la misma ficha (frente y dorso de un documento).
-- **Búsqueda**: filtro instantáneo mientras escribís y búsqueda completa en títulos, tags, notas y descripciones.
-- **Vencimientos**: seguros, documentos, garantías… un aviso arriba cuando algo está por vencer.
-- **Datos para copiar**: N° de póliza, patente, CBU, número de cliente, a un toque.
-- **Siempre a mano**: fijá fichas para verlas **sin conexión**.
-- **Recordatorios** con avisos en el iPhone (una vez, cada semana, mes o año).
-- **Hábitos** al estilo [Loop Habit Tracker](https://github.com/iSoron/uhabits): sí/no, cantidades o cosas para evitar, con frecuencia flexible ("3 veces por semana"), fuerza del hábito, rachas, gráficos y calendario.
-- **Atajo de iPhone**: guardá desde el menú Compartir de cualquier app.
-- Modo claro y oscuro, movimiento al estilo iOS.
+- **Memory**: save photos (including iPhone HEIC), PDFs and notes. Several photos can share one card, like the front and back of an ID.
+- **Search**: instant filtering as you type, plus full-text search across titles, tags, notes and descriptions.
+- **Expiry dates**: insurance, documents, warranties… a banner at the top when something is about to expire.
+- **Copyable details**: policy numbers, license plates, bank details and account numbers, one tap away.
+- **Always at hand**: pin cards to view them **offline**.
+- **Reminders** with iPhone notifications (once, weekly, monthly or yearly).
+- **Habits** in the style of [Loop Habit Tracker](https://github.com/iSoron/uhabits): yes/no, quantities or things to avoid, with flexible frequency ("3 times a week"), habit strength, streaks, charts and a calendar.
+- **iPhone Shortcut**: save from the Share menu of any app.
+- Light and dark mode, iOS-style motion.
 
-## Con IA o sin IA
+## With or without AI
 
-| | Sin `ANTHROPIC_API_KEY` | Con `ANTHROPIC_API_KEY` |
+| | Without `ANTHROPIC_API_KEY` | With `ANTHROPIC_API_KEY` |
 |---|---|---|
-| Guardar fotos, PDFs y notas | ✅ | ✅ |
-| Título y categoría | Del nombre del archivo o de la nota, con una categoría adivinada por palabras clave. Se corrigen con «Editar». | Claude mira la foto o el PDF y pone título, categoría, tags y fecha del documento |
-| Vencimiento y datos para copiar | Se cargan a mano | Se detectan solos (póliza, DNI, VTV…) |
-| Búsqueda | Por palabras, en todo lo guardado | Entiende la frase: sinónimos, categoría y fechas ("de marzo", "del año pasado") |
-| Recordatorios | Se cargan con fecha y hora | También escribiéndolos como te salgan: *"pagar la patente el 10 a las 9"* |
-| Hábitos, avisos, Atajo, sin conexión | ✅ | ✅ |
+| Save photos, PDFs and notes | ✅ | ✅ |
+| Title and category | Taken from the file name or the note, with a category guessed from keywords. Fix them with «Editar» (Edit). | Claude reads the photo or PDF and sets the title, category, tags and document date |
+| Expiry date and copyable details | Entered by hand | Detected automatically (insurance policy, ID, vehicle inspection…) |
+| Search | By keywords, across everything saved | Understands the sentence: synonyms, category and dates ("from March", "last year") |
+| Reminders | Pick a date and time | Also typed in plain words: *"pay the car tax on the 10th at 9"* |
+| Habits, notifications, Shortcut, offline | ✅ | ✅ |
 
-La clave se puede agregar o sacar cuando quieras. En Vercel, después de cambiarla hay que volver a publicar (**Deployments → Redeploy**).
+You can add or remove the key at any time. On Vercel, redeploy after changing it (**Deployments → Redeploy**).
 
-## Capturas
+## Screenshots
 
-| Inicio | Ficha | Búsqueda con IA |
+| Home | Card | AI search |
 |---|---|---|
-| ![Inicio](docs/screenshots/01-inicio.png) | ![Ficha](docs/screenshots/02-ficha.png) | ![Búsqueda](docs/screenshots/03-busqueda.png) |
+| ![Home](docs/screenshots/01-inicio.png) | ![Card](docs/screenshots/02-ficha.png) | ![Search](docs/screenshots/03-busqueda.png) |
 
-| Hábitos | Detalle de un hábito | Modo oscuro |
+| Habits | Habit detail | Dark mode |
 |---|---|---|
-| ![Hábitos](docs/screenshots/04-habitos.png) | ![Hábito](docs/screenshots/05-habito.png) | ![Modo oscuro](docs/screenshots/06-oscuro.png) |
+| ![Habits](docs/screenshots/04-habitos.png) | ![Habit](docs/screenshots/05-habito.png) | ![Dark mode](docs/screenshots/06-oscuro.png) |
 
-<sub>Las capturas usan datos de ejemplo.</sub>
+<sub>Screenshots use sample data.</sub>
 
-## Cómo está hecha
+## How it's built
 
-- **[Next.js](https://nextjs.org)** (App Router) + **React** + **Tailwind CSS**: web app instalable (PWA).
-- **[Supabase](https://supabase.com)**: base de datos Postgres, archivos, login y el reloj (`pg_cron`) que dispara los avisos.
-- **[Claude](https://www.anthropic.com/api)** (opcional), vía la API de Anthropic: clasificación y búsqueda en lenguaje natural.
+- **[Next.js](https://nextjs.org)** (App Router) + **React** + **Tailwind CSS**: an installable web app (PWA).
+- **[Supabase](https://supabase.com)**: Postgres database, file storage, login, and the clock (`pg_cron`) that triggers notifications.
+- **[Claude](https://www.anthropic.com/api)** (optional), through the Anthropic API: auto-filing and natural-language search.
 - **[Vercel](https://vercel.com)**: hosting.
 
-Cada persona instala su propia copia: los datos viven en **tu** Supabase y nadie más los ve. Las tablas tienen seguridad por fila (RLS) y los archivos van a un bucket privado.
+Everyone runs their own copy: your data lives in **your** Supabase and nobody else can see it. Tables use row-level security (RLS) and files go to a private bucket.
 
 ---
 
-## Instalación (una sola vez, ~20 minutos)
+## Setup (one time, ~20 minutes)
 
-### 1. Supabase (base de datos y archivos)
-1. Creá una cuenta en [supabase.com](https://supabase.com) y un proyecto nuevo (el plan gratis alcanza).
-2. Andá a **SQL Editor → New query** y corré, **en este orden**, cada archivo de [`supabase/`](supabase):
+### 1. Supabase (database and files)
+1. Create an account at [supabase.com](https://supabase.com) and a new project (the free plan is enough).
+2. Go to **SQL Editor → New query** and run each file in [`supabase/`](supabase), **in this order**:
    `schema.sql`, `02-atajo.sql`, `03-vencimientos-y-paginas.sql`, `04-recordatorios.sql`, `05-datos-y-a-mano.sql`, `06-habitos.sql`.
-   En `04-recordatorios.sql`, cambiá `TU-APP.vercel.app` por la dirección de tu app (la tenés después del paso 4; lo podés volver a correr).
-3. En **Project Settings → API**, copiá la **Project URL** y la **anon / publishable key**.
+   In `04-recordatorios.sql`, replace `TU-APP.vercel.app` with your app's address (you get it in step 4; you can run the file again later).
+3. In **Project Settings → API**, copy the **Project URL** and the **anon / publishable key**.
 
-### 2. Claude (opcional)
-1. Entrá a [console.anthropic.com](https://console.anthropic.com) y cargá un poco de crédito (con USD 5 sobra para meses de uso personal).
-2. En **API Keys**, creá una clave y copiala.
+### 2. Claude (optional)
+1. Go to [console.anthropic.com](https://console.anthropic.com) and add some credit (USD 5 lasts months of personal use).
+2. Under **API Keys**, create a key and copy it.
 
-Si no vas a usar IA, salteá este paso.
+Skip this step if you don't want AI.
 
-### 3. Probar en la compu (opcional)
+### 3. Run it locally (optional)
 ```bash
-cp .env.example .env.local   # completá al menos las 2 variables de Supabase
+cp .env.example .env.local   # fill in at least the 2 Supabase variables
 npm install
-npm run dev                  # abrí http://localhost:3000
+npm run dev                  # open http://localhost:3000
 ```
 
-### 4. Publicar en Vercel
-1. Hacé un fork de este repo (o subilo a tu GitHub).
-2. En [vercel.com](https://vercel.com) → **Add New → Project**, importá el repo.
-3. En **Environment Variables** cargá las variables (ver la tabla de abajo).
-4. **Deploy.** Te da una dirección tipo `https://tu-app.vercel.app`.
+### 4. Deploy to Vercel
+1. Fork this repo (or push it to your own GitHub).
+2. On [vercel.com](https://vercel.com) → **Add New → Project**, import the repo.
+3. Under **Environment Variables**, add the variables (see the table below).
+4. **Deploy.** You get an address like `https://your-app.vercel.app`.
 
-### 5. Crear tu cuenta y cerrar la puerta
-1. Abrí la app, tocá «crear mi cuenta» y registrate (si Supabase te pide confirmar el email, abrí el mail que te llega).
-2. En Supabase → **Authentication → Sign In / Providers**, desactivá **Allow new users to sign up**. Así nadie más puede crearse una cuenta en tu app.
+### 5. Create your account and lock the door
+1. Open the app, tap «crear mi cuenta» (create my account) and sign up. If Supabase asks you to confirm your email, open the message it sends you.
+2. In Supabase → **Authentication → Sign In / Providers**, turn off **Allow new users to sign up**. That way nobody else can create an account on your app.
 
-### 6. Instalarla en el iPhone
-Abrí la dirección en **Safari** → **Compartir → Agregar a pantalla de inicio**. Se abre como una app, sin la barra de Safari.
+### 6. Install it on the iPhone
+Open the address in **Safari** → **Share → Add to Home Screen**. It opens like an app, without the Safari bar.
 
-## Variables de entorno
+## Environment variables
 
-| Variable | ¿Obligatoria? | Para qué |
+| Variable | Required? | What it's for |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Sí | Project URL de Supabase |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Sí | anon / publishable key de Supabase |
-| `ANTHROPIC_API_KEY` | No | Activa la IA (clasificación, búsqueda inteligente, recordatorios en texto libre) |
-| `SUPABASE_SECRET_KEY` | Para el Atajo y los avisos | Secret key de Supabase. **No la compartas.** |
-| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Para los avisos | Claves de notificaciones: `npx web-push generate-vapid-keys` |
-| `CRON_SECRET` | Para los avisos | Un texto largo al azar, el mismo que guardes en Supabase (ver abajo) |
-| `VAPID_SUBJECT` | No | `https://tu-app…` o `mailto:…`. En Vercel se completa solo. |
+| `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase Project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Supabase anon / publishable key |
+| `ANTHROPIC_API_KEY` | No | Turns on AI (auto-filing, smart search, plain-language reminders) |
+| `SUPABASE_SECRET_KEY` | For the Shortcut and notifications | Supabase secret key. **Never share it.** |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | For notifications | Push notification keys: `npx web-push generate-vapid-keys` |
+| `CRON_SECRET` | For notifications | A long random string, the same one you store in Supabase (see below) |
+| `VAPID_SUBJECT` | No | `https://your-app…` or `mailto:…`. Filled in automatically on Vercel. |
 
-## Avisos en el iPhone (opcional)
-Recordatorios, resumen diario de vencimientos y avisos de hábitos.
-1. Generá las claves con `npx web-push generate-vapid-keys` y cargalas en Vercel junto con `SUPABASE_SECRET_KEY` y un `CRON_SECRET` inventado.
-2. En el SQL Editor de Supabase, guardá el mismo `CRON_SECRET` en el Vault:
+## iPhone notifications (optional)
+Reminders, a daily summary of expiring items, and habit reminders.
+1. Generate the keys with `npx web-push generate-vapid-keys` and add them to Vercel, together with `SUPABASE_SECRET_KEY` and a `CRON_SECRET` you make up.
+2. In the Supabase SQL Editor, store the same `CRON_SECRET` in the Vault:
    ```sql
-   select vault.create_secret('EL-MISMO-VALOR-QUE-CRON_SECRET', 'avisos_cron_secret');
+   select vault.create_secret('THE-SAME-VALUE-AS-CRON_SECRET', 'avisos_cron_secret');
    ```
-3. Asegurate de haber corrido `04-recordatorios.sql` con la dirección de tu app: crea un reloj que cada minuto le pide a la app que revise si hay algo para avisar.
-4. En el iPhone, con la app abierta desde la pantalla de inicio: **⚙️ → Activar avisos**.
+3. Make sure you ran `04-recordatorios.sql` with your app's address. It creates a clock that asks the app every minute whether there's anything to notify.
+4. On the iPhone, with the app opened from the home screen: **⚙️ → Activar avisos** (turn on notifications).
 
-## Atajo de iPhone (opcional)
-Para guardar desde el menú Compartir de cualquier app.
-1. Cargá `SUPABASE_SECRET_KEY` en Vercel y volvé a publicar.
-2. En la app: **⚙️ → Generar clave para el Atajo** → copiala.
-3. En la app Atajos, armá un atajo que reciba imágenes y PDFs desde la hoja de compartir y, para cada elemento, haga un `POST` a `https://tu-app.vercel.app/api/atajo` con:
-   - Encabezado `Authorization: Bearer <tu clave>`
-   - Cuerpo **Formulario**: `archivo` (Archivo) y, opcional, `nota` (Texto)
-   - Después, **Mostrar notificación** con el resultado.
+## iPhone Shortcut (optional)
+Save things from the Share menu of any app.
+1. Add `SUPABASE_SECRET_KEY` to Vercel and redeploy.
+2. In the app: **⚙️ → Generar clave para el Atajo** (generate Shortcut key) → copy it.
+3. In the Shortcuts app, build a shortcut that receives images and PDFs from the share sheet and, for each item, sends a `POST` to `https://your-app.vercel.app/api/atajo` with:
+   - Header `Authorization: Bearer <your key>`
+   - Body **Form**: `archivo` (File) and, optionally, `nota` (Text)
+   - Then **Show Notification** with the result.
 
-Límite: unos 4,5 MB por archivo (límite de Vercel). Los más pesados, subilos desde la app.
+Limit: about 4.5 MB per file (a Vercel limit). Upload larger files from the app.
 
-## Personalizar
-- **Categorías**: [`src/lib/categories.ts`](src/lib/categories.ts). Las palabras clave para clasificar sin IA están en [`src/lib/basic-classify.ts`](src/lib/basic-classify.ts).
-- **Modelo de Claude y prompts**: [`src/lib/claude.ts`](src/lib/claude.ts).
-- **Zona horaria** de los avisos: `TZ` en [`src/lib/reminders.ts`](src/lib/reminders.ts) (por defecto, Argentina).
+## Customize
+- **Categories**: [`src/lib/categories.ts`](src/lib/categories.ts). The keywords for filing without AI are in [`src/lib/basic-classify.ts`](src/lib/basic-classify.ts).
+- **Claude model and prompts**: [`src/lib/claude.ts`](src/lib/claude.ts).
+- **Notification time zone**: `TZ` in [`src/lib/reminders.ts`](src/lib/reminders.ts) (Argentina by default).
 
-## Costos aproximados
-- Supabase y Vercel: gratis para uso personal (Supabase incluye 1 GB de archivos).
-- Claude (si lo usás): unos centavos de dólar por cada cosa guardada o búsqueda inteligente.
+## Approximate costs
+- Supabase and Vercel: free for personal use (Supabase includes 1 GB of file storage).
+- Claude (if you use it): a few cents per saved item or smart search.
 
-## Licencia
-[MIT](LICENSE). Usala, cambiala y compartila.
+## License
+[MIT](LICENSE). Use it, change it and share it.
