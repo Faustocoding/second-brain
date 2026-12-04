@@ -2,7 +2,7 @@
 
 **English** · [Español](README.es.md)
 
-**Your photos, PDFs and notes, always at hand. Plus reminders, expiry dates and habits.**
+**Your photos, PDFs, notes and links, always at hand. Plus reminders, expiry dates and habits.**
 A web app for the iPhone (it installs on the home screen) that you can host for free on your own Supabase and Vercel accounts.
 
 **AI is optional.** With a Claude API key, the app files everything for you and understands searches like *"the electricity bill from March"*. Without a key it still works; only those features turn off.
@@ -16,6 +16,7 @@ A web app for the iPhone (it installs on the home screen) that you can host for 
 ## Features
 
 - **Memory**: save photos (including iPhone HEIC), PDFs and notes. Several photos can share one card, like the front and back of an ID.
+- **Links**: save a page, video or article and it gets the page's title, description and cover image. Paste it in the app or share it from Safari, YouTube or any app.
 - **Search**: instant filtering as you type, plus full-text search across titles, tags, notes and descriptions.
 - **Expiry dates**: insurance, documents, warranties… a banner at the top when something is about to expire.
 - **Copyable details**: policy numbers, license plates, bank details and account numbers, one tap away.
@@ -29,8 +30,9 @@ A web app for the iPhone (it installs on the home screen) that you can host for 
 
 | | Without `ANTHROPIC_API_KEY` | With `ANTHROPIC_API_KEY` |
 |---|---|---|
-| Save photos, PDFs and notes | ✅ | ✅ |
+| Save photos, PDFs, notes and links | ✅ | ✅ |
 | Title and category | Taken from the file name or the note, with a category guessed from keywords. Fix them with «Editar» (Edit). | Claude reads the photo or PDF and sets the title, category, tags and document date |
+| Links | Title, description and cover image from the page; category guessed from keywords | Same, plus Claude reads the page and sets the title, category and tags |
 | Expiry date and copyable details | Entered by hand | Detected automatically (insurance policy, ID, vehicle inspection…) |
 | Search | By keywords, across everything saved | Understands the sentence: synonyms, category and dates ("from March", "last year") |
 | Reminders | Pick a date and time | Also typed in plain words: *"pay the car tax on the 10th at 9"* |
@@ -47,6 +49,10 @@ You can add or remove the key at any time. On Vercel, redeploy after changing it
 | Habits | Habit detail | Dark mode |
 |---|---|---|
 | ![Habits](docs/screenshots/04-habitos.png) | ![Habit](docs/screenshots/05-habito.png) | ![Dark mode](docs/screenshots/06-oscuro.png) |
+
+| Links | A saved link | Saving a link |
+|---|---|---|
+| ![Links](docs/screenshots/07-links.png) | ![Link](docs/screenshots/08-link.png) | ![Saving a link](docs/screenshots/09-guardar-link.png) |
 
 <sub>Screenshots use sample data.</sub>
 
@@ -66,7 +72,7 @@ Everyone runs their own copy: your data lives in **your** Supabase and nobody el
 ### 1. Supabase (database and files)
 1. Create an account at [supabase.com](https://supabase.com) and a new project (the free plan is enough).
 2. Go to **SQL Editor → New query** and run each file in [`supabase/`](supabase), **in this order**:
-   `schema.sql`, `02-atajo.sql`, `03-vencimientos-y-paginas.sql`, `04-recordatorios.sql`, `05-datos-y-a-mano.sql`, `06-habitos.sql`.
+   `schema.sql`, `02-atajo.sql`, `03-vencimientos-y-paginas.sql`, `04-recordatorios.sql`, `05-datos-y-a-mano.sql`, `06-habitos.sql`, `07-links.sql`.
    In `04-recordatorios.sql`, replace `TU-APP.vercel.app` with your app's address (you get it in step 4; you can run the file again later).
 3. In **Project Settings → API**, copy the **Project URL** and the **anon / publishable key**.
 
@@ -119,12 +125,12 @@ Reminders, a daily summary of expiring items, and habit reminders.
 4. On the iPhone, with the app opened from the home screen: **⚙️ → Activar avisos** (turn on notifications).
 
 ## iPhone Shortcut (optional)
-Save things from the Share menu of any app.
+Save photos, PDFs and links from the Share menu of any app, with a single shortcut.
 1. Add `SUPABASE_SECRET_KEY` to Vercel and redeploy.
 2. In the app: **⚙️ → Generar clave para el Atajo** (generate Shortcut key) → copy it.
-3. In the Shortcuts app, build a shortcut that receives images and PDFs from the share sheet and, for each item, sends a `POST` to `https://your-app.vercel.app/api/atajo` with:
+3. In the Shortcuts app, build a shortcut that receives **images, PDFs, URLs and text** from the share sheet and, for each item (**Repeat with Each**), sends a `POST` to `https://your-app.vercel.app/api/atajo` with:
    - Header `Authorization: Bearer <your key>`
-   - Body **Form**: `archivo` (File) and, optionally, `nota` (Text)
+   - Body **Form**: `archivo` (File) **and** `url` (Text), both set to the same **Repeat Item** variable, and optionally `nota` (Text). If it's a photo or PDF the file is used; otherwise, the link.
    - Then **Show Notification** with the result.
 
 Limit: about 4.5 MB per file (a Vercel limit). Upload larger files from the app.
@@ -133,6 +139,8 @@ Limit: about 4.5 MB per file (a Vercel limit). Upload larger files from the app.
 - **Categories**: [`src/lib/categories.ts`](src/lib/categories.ts). The keywords for filing without AI are in [`src/lib/basic-classify.ts`](src/lib/basic-classify.ts).
 - **Claude model and prompts**: [`src/lib/claude.ts`](src/lib/claude.ts).
 - **Notification time zone**: `TZ` in [`src/lib/reminders.ts`](src/lib/reminders.ts) (Argentina by default).
+
+Links are read by your own server: it only opens public internet addresses (never your local network), with a time and size limit.
 
 ## Approximate costs
 - Supabase and Vercel: free for personal use (Supabase includes 1 GB of file storage).

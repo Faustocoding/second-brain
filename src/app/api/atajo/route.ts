@@ -2,12 +2,13 @@ import { createHash } from "node:crypto";
 import { categoryInfo } from "@/lib/categories";
 import { classifyAndSave } from "@/lib/classify-item";
 import { makeJpegPreview } from "@/lib/images-server";
+import { asUrl, domainOf, findUrl } from "@/lib/links";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { BUCKET, ITEM_COLUMNS, type Item, type ItemKind } from "@/lib/types";
 
 /**
  * Recibe lo que se comparte desde el Atajo de iPhone.
- * Formulario con "archivo" (foto o PDF) y/o "nota" (texto), y el header
+ * Formulario con "archivo" (foto o PDF), "url" (un link) y/o "nota" (texto), y el header
  * "Authorization: Bearer <clave del atajo>". Responde texto corto para mostrar en una notificación.
  */
 export const maxDuration = 60;
@@ -37,21 +38,44 @@ export async function POST(req: Request) {
     return text("⚠️ No entendí lo que llegó. En el Atajo, el cuerpo tiene que ser \"Formulario\".", 400);
   }
   const raw = form.get("archivo");
-  const file = raw instanceof File && raw.size > 0 ? raw : null;
-  const note = String(form.get("nota") ?? "").trim().slice(0, 5000);
-  if (!file && !note) return text("⚠️ No llegó ningún archivo ni texto.", 400);
+  let file = raw instanceof File && raw.size > 0 ? raw : null;
+  let note = String(form.get("nota") ?? "").trim().slice(0, 5000);
+  const urlField = String(form.get("url") ?? "").trim();
+
+  // Un mismo atajo puede mandar lo compartido en "archivo" y en "url" a la vez:
+  // si es una foto o un PDF usamos el archivo; si no (ej. un link de Safari), buscamos el link.
+  let bytes: Buffer | null = null;
+  let sniffed: ReturnType<typeof sniff> = null;
+  if (file) {
+    bytes = Buffer.from(await file.arrayBuffer());
+    sniffed = sniff(bytes);
+    if (!sniffed) {
+      // Lo que no es foto ni PDF puede ser el link mismo (texto o .webloc con la dirección adentro)
+      const inside = bytes.length <= 100_000 ? findUrl(bytes.toString("utf8")) : null;
+      if (!asUrl(urlField, { bare: true }) && !findUrl(urlField) && !inside) return text("⚠️ Solo puedo guardar fotos, PDFs y links.", 415);
+      file = null;
+      bytes = null;
+      if (inside && !findUrl(urlField)) form.set("url", inside);
+    }
+  }
+  const urlText = String(form.get("url") ?? "").trim();
+
+  // Un link puede venir en "url" (solo o dentro de un texto) o como nota que es solo una dirección
+  let url = file ? null : (asUrl(urlText, { bare: true }) ?? findUrl(urlText));
+  if (!file && !url && asUrl(note)) {
+    url = asUrl(note);
+    note = "";
+  }
+  if (!file && !note && !url) return text("⚠️ No llegó ningún archivo, link ni texto.", 400);
 
   const id = crypto.randomUUID();
-  let kind: ItemKind = "nota";
+  let kind: ItemKind = url ? "link" : "nota";
   let file_path: string | null = null;
   let preview_path: string | null = null;
   let mime: string | null = null;
   let fileName: string | null = null;
 
-  if (file) {
-    const bytes = Buffer.from(await file.arrayBuffer());
-    const sniffed = sniff(bytes);
-    if (!sniffed) return text("⚠️ Solo puedo guardar fotos y PDFs.", 415);
+  if (file && bytes && sniffed) {
     kind = sniffed.kind;
     mime = sniffed.mime;
     fileName = cleanName(file.name, sniffed.ext);
@@ -77,8 +101,9 @@ export async function POST(req: Request) {
       id,
       user_id: userId,
       kind,
-      title: fileName ?? (note.split("\n")[0]?.slice(0, 60) || "Nota"),
+      title: fileName ?? (url ? domainOf(url) : note.split("\n")[0]?.slice(0, 60) || "Nota"),
       note,
+      url,
       file_name: fileName,
       file_path,
       preview_path,

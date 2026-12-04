@@ -7,7 +7,8 @@ import { useAi } from "@/lib/ai-context";
 import { addPages, classify, deleteItem, findExtras, formatSize, removePage, signedUrls, updateItem } from "@/lib/files";
 import { offlineBlob, offlineUrls, removeOffline, saveOffline } from "@/lib/offline";
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { ITEM_COLUMNS, allPages, type Field, type Item, type Page } from "@/lib/types";
+import { asUrl, domainOf } from "@/lib/links";
+import { ITEM_COLUMNS, allPages, storagePaths, type Field, type Item, type Page } from "@/lib/types";
 import type { Reminder } from "@/lib/reminders";
 import DateRow from "./DateRow";
 import { ReminderRow } from "./Reminders";
@@ -21,6 +22,7 @@ import {
   IconExternal,
   IconEye,
   IconEyeOff,
+  IconLink,
   IconPhoto,
   IconPlus,
   IconShare,
@@ -85,7 +87,7 @@ export default function ItemDetail({
   useEffect(() => {
     let cancelled = false;
     const list = allPages(item);
-    const paths = list.flatMap((p) => [p.path, p.preview_path]).filter(Boolean) as string[];
+    const paths = storagePaths(item);
     const total = list.reduce((n, p) => n + (p.size ?? 0), 0);
 
     // Lo fijado está guardado en el iPhone: se ve y se comparte al instante, aun sin conexión
@@ -120,11 +122,24 @@ export default function ItemDetail({
     };
     // Solo cuando cambian las fotos: editar el título o los tags no cambia los archivos.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [item.id, pagesKey, item.pinned]);
+  }, [item.id, pagesKey, item.pinned, item.preview_path]);
+
+  async function copyLink() {
+    if (!item.url) return;
+    try {
+      await navigator.clipboard.writeText(item.url);
+      toast("Link copiado ✓");
+    } catch {
+      toast("No pude copiarlo");
+    }
+  }
 
   async function share() {
     try {
-      if (shareFiles.length && navigator.canShare?.({ files: shareFiles })) {
+      if (item.kind === "link" && item.url) {
+        if (navigator.share) await navigator.share({ title: item.title, url: item.url });
+        else await copyLink();
+      } else if (shareFiles.length && navigator.canShare?.({ files: shareFiles })) {
         await navigator.share({ files: shareFiles, title: item.title });
       } else if (item.kind === "nota") {
         if (navigator.share) await navigator.share({ title: item.title, text: item.note });
@@ -315,6 +330,28 @@ export default function ItemDetail({
                 <IconExternal size={18} className="shrink-0 text-muted" />
               </a>
             )}
+            {item.kind === "link" && item.url && (
+              <a href={item.url} target="_blank" rel="noreferrer" className="card pressable mx-4 mt-2 block overflow-hidden">
+                {item.preview_path && (
+                  <span className="block aspect-[1.91/1] w-full bg-surface-strong">
+                    {view[item.preview_path] && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={view[item.preview_path]} alt="" className="h-full w-full object-cover" />
+                    )}
+                  </span>
+                )}
+                <span className="flex items-center gap-3.5 p-4">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-ink">
+                    <IconLink size={22} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{domainOf(item.url)}</span>
+                    <span className="block truncate text-sm text-muted">{item.url.replace(/^https?:\/\/(www\.)?/, "")}</span>
+                  </span>
+                  <IconExternal size={18} className="shrink-0 text-muted" />
+                </span>
+              </a>
+            )}
 
             <div className="flex flex-col gap-5 px-4 pt-5">
               <div className="px-1">
@@ -390,10 +427,16 @@ export default function ItemDetail({
                 <button onClick={share} className="btn btn-primary flex-1">
                   <IconShare size={19} /> Compartir{pages.length > 1 ? ` (${pages.length})` : ""}
                 </button>
-                {currentUrl && (
-                  <a href={currentUrl} target="_blank" rel="noreferrer" className="btn btn-secondary flex-1">
-                    <IconExternal size={18} /> Abrir
-                  </a>
+                {item.kind === "link" && item.url ? (
+                  <button onClick={copyLink} className="btn btn-secondary flex-1">
+                    <IconCopy size={18} /> Copiar link
+                  </button>
+                ) : (
+                  currentUrl && (
+                    <a href={currentUrl} target="_blank" rel="noreferrer" className="btn btn-secondary flex-1">
+                      <IconExternal size={18} /> Abrir
+                    </a>
+                  )
                 )}
               </div>
 
@@ -645,12 +688,15 @@ function EditForm({
   const [category, setCategory] = useState(item.category ?? "referencias");
   const [tags, setTags] = useState(item.tags.join(", "));
   const [note, setNote] = useState(item.note);
+  const [link, setLink] = useState(item.url ?? "");
   const [fields, setFields] = useState<Field[]>(item.fields ?? []);
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
   const pages = allPages(item);
 
   async function save() {
+    const url = item.kind === "link" ? asUrl(link, { bare: true }) : null;
+    if (item.kind === "link" && !url) return toast("Eso no parece un link");
     setSaving(true);
     const cleanTags = Array.from(
       new Set(tags.split(",").map((t) => t.trim().toLowerCase().replace(/^#/, "")).filter(Boolean)),
@@ -663,6 +709,7 @@ function EditForm({
         tags: cleanTags,
         note: note.trim(),
         fields: fields.map((f) => ({ label: f.label.trim(), value: f.value.trim() })).filter((f) => f.label && f.value),
+        ...(url ? { url } : {}),
         status: "listo",
       })
       .eq("id", item.id)
@@ -741,6 +788,21 @@ function EditForm({
         Tags (separados por coma)
         <input value={tags} onChange={(e) => setTags(e.target.value)} className="field text-foreground" />
       </label>
+      {item.kind === "link" && (
+        <label className="flex flex-col gap-1.5 px-1 text-[13px] font-medium text-muted">
+          Link
+          <input
+            type="url"
+            inputMode="url"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            className="field text-foreground"
+          />
+        </label>
+      )}
       <label className="flex flex-col gap-1.5 px-1 text-[13px] font-medium text-muted">
         {item.kind === "nota" ? "Nota" : "Comentario"}
         <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={5} className="field resize-none text-foreground" />

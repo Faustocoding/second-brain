@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatSize, kindOf } from "@/lib/files";
-import { IconBell, IconCamera, IconChevronRight, IconDoc, IconPencil, IconPlus, IconX } from "./icons";
+import { asUrl, domainOf, findUrl } from "@/lib/links";
+import { IconBell, IconCamera, IconChevronRight, IconDoc, IconLink, IconPencil, IconPlus, IconX } from "./icons";
 import DateRow from "./DateRow";
 import { Sheet } from "./motion";
 
-export type CapturePayload = { files: File[]; note: string; together: boolean; expiresOn: string | null };
+export type CapturePayload = { files: File[]; note: string; url: string | null; together: boolean; expiresOn: string | null };
 
 export default function Capture({
   onClosed,
@@ -17,7 +18,8 @@ export default function Capture({
   onSave: (p: CapturePayload) => void;
   onReminder: () => void;
 }) {
-  const [step, setStep] = useState<"elegir" | "archivos" | "nota">("elegir");
+  const [step, setStep] = useState<"elegir" | "archivos" | "nota" | "link">("elegir");
+  const [linkText, setLinkText] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -27,13 +29,28 @@ export default function Capture({
   const photoInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const noteRef = useRef<HTMLTextAreaElement>(null);
+  const linkRef = useRef<HTMLInputElement>(null);
 
   const previews = useMemo(() => files.map((f) => (kindOf(f) === "foto" ? URL.createObjectURL(f) : "")), [files]);
   useEffect(() => () => previews.forEach((u) => u && URL.revokeObjectURL(u)), [previews]);
 
   useEffect(() => {
     if (step === "nota") noteRef.current?.focus();
+    if (step === "link") linkRef.current?.focus();
   }, [step]);
+
+  // Acepta el link solo o dentro de un texto ("Mirá esto https://…", como lo comparten muchas apps)
+  const url = step === "link" ? (asUrl(linkText, { bare: true }) ?? findUrl(linkText)) : null;
+
+  async function paste() {
+    try {
+      const t = await navigator.clipboard.readText();
+      if (t.trim()) setLinkText(t.trim());
+      else setError("No hay nada copiado.");
+    } catch {
+      setError("No pude leer lo copiado: pegalo a mano en el cuadro.");
+    }
+  }
 
   function picked(list: FileList | null) {
     const all = Array.from(list ?? []);
@@ -46,7 +63,7 @@ export default function Capture({
     }
   }
 
-  const canSave = step === "nota" ? note.trim().length > 0 : files.length > 0;
+  const canSave = step === "nota" ? note.trim().length > 0 : step === "link" ? !!url : files.length > 0;
   const canJoin = files.length > 1 && files.every((f) => kindOf(f) === "foto");
   const together = canJoin && (togetherChoice ?? files.length <= 4);
 
@@ -85,6 +102,7 @@ export default function Capture({
                   <Option icon={<IconCamera />} title="Foto" desc="Sacá una o elegila de tu galería" onClick={() => photoInput.current?.click()} />
                   <Option icon={<IconDoc />} title="PDF o archivo" desc="Desde Archivos, iCloud o descargas" onClick={() => fileInput.current?.click()} />
                   <Option icon={<IconPencil />} title="Nota" desc="Una idea, un dato, una lista" onClick={() => setStep("nota")} />
+                  <Option icon={<IconLink />} title="Link" desc="Una página, un video, un artículo" onClick={() => setStep("link")} />
                   <Option icon={<IconBell />} title="Recordatorio" desc="Te aviso en el iPhone el día y la hora que digas" onClick={() => close(onReminder)} />
                 </div>
               </div>
@@ -166,6 +184,45 @@ export default function Capture({
               </div>
             )}
 
+            {step === "link" && (
+              <div className="flex flex-col gap-4">
+                <h2 className="title-2 px-1">Nuevo link</h2>
+                <div className="flex gap-2">
+                  <input
+                    ref={linkRef}
+                    type="url"
+                    inputMode="url"
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    value={linkText}
+                    onChange={(e) => {
+                      setLinkText(e.target.value);
+                      setError(null);
+                    }}
+                    placeholder="https://…"
+                    aria-label="Dirección"
+                    className="field h-12 min-w-0 flex-1 py-0"
+                  />
+                  <button type="button" onClick={paste} className="btn btn-secondary h-12 shrink-0 px-4 text-[15px]">
+                    Pegar
+                  </button>
+                </div>
+                {linkText.trim() && (
+                  <p className={`-mt-2 px-1 text-xs ${url ? "text-muted" : "text-danger"}`}>
+                    {url ? `Se guarda ${domainOf(url)}. Después le busco título e imagen.` : "Eso no parece un link."}
+                  </p>
+                )}
+                <textarea
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  rows={3}
+                  placeholder="Comentario opcional (ej. “para ver el finde”)"
+                  className="field resize-none"
+                />
+              </div>
+            )}
+
             {step === "nota" && (
               <div className="flex flex-col gap-4">
                 <h2 className="title-2 px-1">Nueva nota</h2>
@@ -197,7 +254,15 @@ export default function Capture({
               <button
                 disabled={!canSave}
                 onClick={() => {
-                  const payload = { files: step === "nota" ? [] : files, note, together, expiresOn };
+                  const payload = {
+                    files: step === "archivos" ? files : [],
+                    note,
+                    // Una nota que es solo un link se guarda como link
+                    url: step === "link" ? url : step === "nota" ? asUrl(note) : null,
+                    together,
+                    expiresOn,
+                  };
+                  if (step === "nota" && payload.url) payload.note = "";
                   close();
                   onSave(payload);
                 }}

@@ -14,7 +14,7 @@ import { ITEM_COLUMNS, type Item, type SearchInterpretation } from "@/lib/types"
 import Capture, { type CapturePayload } from "./Capture";
 import ItemCard, { ItemRow } from "./ItemCard";
 import ItemDetail from "./ItemDetail";
-import { IconBell, IconCheck, IconPhoto, IconDoc, IconStar, IconWifiOff, IconChevronRight, IconGrid, IconList, IconPlus, IconWarning, IconSearch, IconSliders, IconSparkle, IconX, Mark, Spinner } from "./icons";
+import { IconBell, IconCheck, IconLink, IconPhoto, IconDoc, IconStar, IconWifiOff, IconChevronRight, IconGrid, IconList, IconPlus, IconWarning, IconSearch, IconSliders, IconSparkle, IconX, Mark, Spinner } from "./icons";
 import { ReminderActions, ReminderEditor, ReminderRow, RemindersSheet } from "./Reminders";
 import Settings from "./Settings";
 
@@ -219,10 +219,10 @@ export default function Brain() {
 
   /* Guardar lo capturado */
   async function handleCapture(p: CapturePayload) {
-    const jobs: { files: File[]; note: string; expiresOn: string | null }[] =
+    const jobs: { files: File[]; note: string; url: string | null; expiresOn: string | null }[] =
       p.files.length === 0 || p.together
-        ? [{ files: p.files, note: p.note, expiresOn: p.expiresOn }]
-        : p.files.map((file) => ({ files: [file], note: p.note, expiresOn: p.expiresOn }));
+        ? [{ files: p.files, note: p.note, url: p.url, expiresOn: p.expiresOn }]
+        : p.files.map((file) => ({ files: [file], note: p.note, url: null, expiresOn: p.expiresOn }));
 
     for (let i = 0; i < jobs.length; i++) {
       showToast(jobs.length > 1 ? `Guardando ${i + 1} de ${jobs.length}…` : "Guardando…", 0);
@@ -280,6 +280,7 @@ export default function Brain() {
             it.tags.join(" "),
             categoryInfo(it.category)?.label ?? "",
             it.file_name ?? "",
+            it.url ?? "",
             ...(it.fields ?? []).map((f) => `${f.label} ${f.value}`),
           ].join(" "),
         );
@@ -489,6 +490,8 @@ export default function Brain() {
                       <IconDoc size={30} strokeWidth={1.5} />
                     ) : it.kind === "foto" ? (
                       <IconPhoto size={26} className="opacity-50" />
+                    ) : it.kind === "link" ? (
+                      <IconLink size={28} strokeWidth={1.6} />
                     ) : (
                       <span className="line-clamp-4 px-2 text-[10px] leading-snug text-foreground/70">{it.note}</span>
                     )}

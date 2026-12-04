@@ -1,7 +1,7 @@
 "use client";
 
 import { supabaseBrowser } from "./supabase-browser";
-import { BUCKET, allPages, type Item } from "./types";
+import { BUCKET, storagePaths, type Item } from "./types";
 
 /**
  * "Siempre a mano": los archivos de lo fijado se guardan en el iPhone (Cache Storage),
@@ -12,7 +12,7 @@ const ITEMS_KEY = "cerebro:items";
 
 const key = (path: string) => `/__a-mano/${encodeURIComponent(path)}`;
 const supported = () => typeof window !== "undefined" && "caches" in window;
-const pathsOf = (item: Item) => allPages(item).flatMap((p) => [p.path, p.preview_path]).filter(Boolean) as string[];
+const pathsOf = (item: Item) => storagePaths(item);
 
 /** Descarga y guarda los archivos de una ficha (lo que ya estaba guardado no se vuelve a bajar). */
 export async function saveOffline(item: Item) {

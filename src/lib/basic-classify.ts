@@ -14,7 +14,7 @@ const KEYWORDS: Record<CategoryKey, string[]> = {
   vehiculo: ["auto", "seguro", "vtv", "patente", "cedula", "service", "multa", "poliza", "moto"],
   trabajo: ["contrato", "sueldo", "presentacion", "trabajo", "laboral", "cv", "curriculum"],
   viajes: ["pasaje", "vuelo", "reserva", "hotel", "itinerario", "check-in", "checkin", "boarding", "airbnb"],
-  ideas: ["idea", "lista", "pendiente", "nota"],
+  ideas: ["idea", "lista", "pendiente", "nota", "tutorial"],
   referencias: [],
 };
 
@@ -47,12 +47,13 @@ function readableTitle(item: Pick<Item, "kind" | "note" | "file_name" | "created
   const generic = !base || /^(img|image|dsc|photo|foto|archivo|scan|pxl)?\s*\d*$/i.test(base) || /^[0-9a-f-]{20,}$/i.test(raw);
   if (!generic) return (base[0].toUpperCase() + base.slice(1)).slice(0, 60);
   const fecha = new Date(item.created_at || Date.now()).toLocaleDateString("es-AR", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Argentina/Buenos_Aires" });
-  return `${{ foto: "Foto", pdf: "PDF", nota: "Nota" }[item.kind]} del ${fecha}`;
+  return `${{ foto: "Foto", pdf: "PDF", nota: "Nota", link: "Link" }[item.kind]} del ${fecha}`;
 }
 
-export function basicClassification(item: Pick<Item, "kind" | "note" | "file_name" | "created_at">) {
+/** `extra`: más texto para adivinar la categoría (ej. el título y la descripción de la página de un link). */
+export function basicClassification(item: Pick<Item, "kind" | "note" | "file_name" | "created_at" | "url">, extra = "") {
   return {
     title: readableTitle(item),
-    category: guessCategory(`${item.file_name ?? ""} ${item.note}`, item.kind),
+    category: guessCategory(`${item.file_name ?? ""} ${item.note} ${item.url ?? ""} ${extra}`, item.kind),
   };
 }

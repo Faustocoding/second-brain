@@ -4,6 +4,8 @@ import { PDFDocument } from "pdf-lib";
 import { aiEnabled } from "./ai";
 import { basicClassification } from "./basic-classify";
 import { classifyItem } from "./claude";
+import { fetchLinkPreview, type LinkPreview } from "./link-preview";
+import { domainOf } from "./links";
 import { BUCKET, ITEM_COLUMNS, allPages, type Item } from "./types";
 
 const MAX_PDF_BYTES = 20 * 1024 * 1024;
@@ -22,6 +24,9 @@ export async function classifyAndSave(supabase: SupabaseClient, item: Item, only
   try {
     const imagesJpegBase64: string[] = [];
     let pdfBase64: string | null = null;
+    // Links: abrimos la página (título, descripción, texto y la portada, que queda como miniatura)
+    const { link, previewPath: linkPreviewPath } = await readLink(supabase, item);
+    if (link?.image) imagesJpegBase64.push(link.image.toString("base64"));
 
     if (item.kind === "foto") {
       // Solo mandamos versiones livianas en JPEG; si no hay, clasificamos con la nota.
@@ -44,10 +49,12 @@ export async function classifyAndSave(supabase: SupabaseClient, item: Item, only
       fileName: item.file_name,
       imagesJpegBase64,
       pdfBase64,
+      link,
     });
 
     if (onlyExtras) {
       const extras: Partial<Item> = {};
+      if (linkPreviewPath) extras.preview_path = linkPreviewPath;
       if (!item.expires_on && result?.fecha_vencimiento) extras.expires_on = result.fecha_vencimiento;
       if (!item.fields?.length && result?.datos.length) extras.fields = toFields(result.datos);
       if (!Object.keys(extras).length) return item;
@@ -71,8 +78,12 @@ export async function classifyAndSave(supabase: SupabaseClient, item: Item, only
           expires_on: item.expires_on ?? result.fecha_vencimiento,
           fields: toFields(result.datos),
           status: "listo" as const,
+          ...(linkPreviewPath ? { preview_path: linkPreviewPath } : {}),
         }
-      : { status: "error" as const };
+      : link?.title
+        ? // La IA no pudo, pero la página tenía título: con eso alcanza para encontrarlo
+          { title: link.title.slice(0, 80), description: link.description, status: "listo" as const, ...(linkPreviewPath ? { preview_path: linkPreviewPath } : {}) }
+        : { status: "error" as const, ...(linkPreviewPath ? { preview_path: linkPreviewPath } : {}) };
 
     const { data, error } = await supabase
       .from("items")
@@ -91,14 +102,38 @@ export async function classifyAndSave(supabase: SupabaseClient, item: Item, only
 }
 
 async function saveBasic(supabase: SupabaseClient, item: Item): Promise<Item> {
-  const { title, category } = basicClassification(item);
-  const { data } = await supabase
-    .from("items")
-    .update({ title, category, status: "listo" })
-    .eq("id", item.id)
-    .select(ITEM_COLUMNS)
-    .single<Item>();
-  return data ?? { ...item, title, category, status: "listo" };
+  const basic = basicClassification(item);
+  const update: Partial<Item> = { title: basic.title, category: basic.category, status: "listo" };
+
+  // Un link no necesita IA para tener título, descripción e imagen: salen de la página
+  if (item.kind === "link") {
+    const { link, previewPath } = await readLink(supabase, item);
+    const pageText = [link?.title, link?.description, link?.siteName].filter(Boolean).join(" ");
+    update.title = (link?.title || domainOf(item.url) || basic.title).slice(0, 80);
+    update.description = link?.description ?? "";
+    update.category = basicClassification(item, pageText).category;
+    if (previewPath) update.preview_path = previewPath;
+  }
+
+  const { data } = await supabase.from("items").update(update).eq("id", item.id).select(ITEM_COLUMNS).single<Item>();
+  return data ?? { ...item, ...update };
+}
+
+/** Lee la página de un link y guarda su portada como miniatura (si todavía no tenía). */
+async function readLink(supabase: SupabaseClient, item: Item): Promise<{ link: LinkPreview | null; previewPath: string | null }> {
+  if (item.kind !== "link" || !item.url) return { link: null, previewPath: null };
+  try {
+    const link = await fetchLinkPreview(item.url);
+    let previewPath: string | null = null;
+    if (link.image && !item.preview_path) {
+      const path = `${item.user_id}/${item.id}/preview.jpg`;
+      const up = await supabase.storage.from(BUCKET).upload(path, link.image, { contentType: "image/jpeg", upsert: true });
+      if (!up.error) previewPath = path;
+    }
+    return { link, previewPath };
+  } catch {
+    return { link: null, previewPath: null };
+  }
 }
 
 function toFields(datos: { nombre: string; valor: string }[]) {

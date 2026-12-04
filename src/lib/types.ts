@@ -1,4 +1,4 @@
-export type ItemKind = "foto" | "pdf" | "nota";
+export type ItemKind = "foto" | "pdf" | "nota" | "link";
 
 export type Item = {
   id: string;
@@ -26,6 +26,8 @@ export type Item = {
   fields: Field[];
   /** Fijado en "Siempre a mano": se guarda en el iPhone para verlo sin conexión */
   pinned: boolean;
+  /** Dirección, solo en los links */
+  url: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -51,9 +53,16 @@ export function allPages(item: Pick<Item, "file_path" | "preview_path" | "mime" 
   ];
 }
 
+/** Todo lo que la ficha tiene guardado en Storage (fotos, PDF y la imagen de portada de un link). */
+export function storagePaths(item: Pick<Item, "file_path" | "preview_path" | "mime" | "size" | "file_name" | "pages">): string[] {
+  const paths = allPages(item).flatMap((p) => [p.path, p.preview_path]);
+  if (!item.file_path) paths.push(item.preview_path);
+  return paths.filter((p): p is string => !!p);
+}
+
 /** Columnas que pedimos siempre (sin el índice de búsqueda). */
 export const ITEM_COLUMNS =
-  "id,user_id,kind,title,note,description,category,tags,doc_date,file_name,file_path,preview_path,mime,size,status,expires_on,expiry_hidden,pages,fields,pinned,created_at,updated_at";
+  "id,user_id,kind,title,note,description,category,tags,doc_date,file_name,file_path,preview_path,mime,size,status,expires_on,expiry_hidden,pages,fields,pinned,url,created_at,updated_at";
 
 export const BUCKET = "archivos";
 

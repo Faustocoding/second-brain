@@ -73,7 +73,7 @@ export default function Settings({
 
   // Revisa con Claude lo que ya estaba guardado y no tiene fecha de vencimiento
   async function scanExpiry() {
-    const pending = items.filter((it) => (!it.expires_on || !it.fields?.length) && it.status === "listo");
+    const pending = items.filter((it) => (!it.expires_on || !it.fields?.length) && it.status === "listo" && it.kind !== "link");
     if (!pending.length) return toast("No hay nada para revisar.");
     if (!confirm(`Voy a revisar ${pending.length} ${pending.length === 1 ? "cosa" : "cosas"} buscando vencimientos y datos para copiar. Puede tardar un par de minutos. ¿Sigo?`)) return;
     let found = 0;

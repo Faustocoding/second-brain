@@ -1,7 +1,8 @@
 "use client";
 
 import { apiPost, supabaseBrowser } from "./supabase-browser";
-import { BUCKET, ITEM_COLUMNS, allPages, type Item, type ItemKind, type Page } from "./types";
+import { domainOf } from "./links";
+import { BUCKET, ITEM_COLUMNS, allPages, storagePaths, type Item, type ItemKind, type Page } from "./types";
 
 /** Achica una imagen a JPEG (sirve también para fotos HEIC del iPhone, que Safari sabe abrir). */
 export async function toJpeg(file: Blob, maxSide = 1600, quality = 0.82): Promise<Blob> {
@@ -69,10 +70,10 @@ async function currentUserId() {
 }
 
 /**
- * Crea una ficha. Sin archivos es una nota; con varias fotos quedan todas en la misma ficha
- * (ej. DNI frente y dorso). Devuelve el item recién creado, todavía "procesando".
+ * Crea una ficha. Sin archivos es una nota (o un link, si viene `url`); con varias fotos quedan
+ * todas en la misma ficha (ej. DNI frente y dorso). Devuelve el item recién creado, todavía "procesando".
  */
-export async function createItem(opts: { files?: File[]; note: string; expiresOn?: string | null }): Promise<Item> {
+export async function createItem(opts: { files?: File[]; note: string; url?: string | null; expiresOn?: string | null }): Promise<Item> {
   const supabase = supabaseBrowser();
   const userId = await currentUserId();
   const files = opts.files ?? [];
@@ -91,8 +92,9 @@ export async function createItem(opts: { files?: File[]; note: string; expiresOn
     .insert({
       id,
       user_id: userId,
-      kind: files[0] ? kindOf(files[0]) : "nota",
-      title: main?.name ?? (firstLine || "Nota"),
+      kind: files[0] ? kindOf(files[0]) : opts.url ? "link" : "nota",
+      title: main?.name ?? (opts.url ? domainOf(opts.url) : firstLine || "Nota"),
+      url: files[0] ? null : (opts.url ?? null),
       note: opts.note.trim(),
       file_name: main?.name ?? null,
       file_path: main?.path ?? null,
@@ -165,7 +167,7 @@ export async function findExtras(id: string): Promise<Item> {
 
 export async function deleteItem(item: Item) {
   const supabase = supabaseBrowser();
-  const paths = allPages(item).flatMap((p) => [p.path, p.preview_path]).filter(Boolean) as string[];
+  const paths = storagePaths(item);
   if (paths.length) await supabase.storage.from(BUCKET).remove(paths);
   const { error } = await supabase.from("items").delete().eq("id", item.id);
   if (error) throw new Error("No pude borrarlo: " + error.message);

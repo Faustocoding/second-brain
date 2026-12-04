@@ -8,7 +8,7 @@ export const CATEGORIES = [
   { key: "trabajo", label: "Trabajo", emoji: "💼", hint: "contratos, recibos de sueldo, presentaciones, documentos laborales" },
   { key: "viajes", label: "Viajes", emoji: "✈️", hint: "pasajes, reservas, itinerarios, seguros de viaje, check-in" },
   { key: "ideas", label: "Ideas y notas", emoji: "💡", hint: "notas sueltas, ideas, listas, pensamientos, pendientes" },
-  { key: "referencias", label: "Referencias", emoji: "📌", hint: "capturas de pantalla, inspiración, cosas para ver después, cualquier otra cosa" },
+  { key: "referencias", label: "Referencias", emoji: "📌", hint: "capturas de pantalla, links, artículos y videos para ver después, inspiración, cualquier otra cosa" },
 ] as const;
 
 export type CategoryKey = (typeof CATEGORIES)[number]["key"];

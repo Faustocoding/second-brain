@@ -2,7 +2,7 @@
 
 [English](README.md) · **Español**
 
-**Tus fotos, PDFs y notas, siempre a mano. Con recordatorios, vencimientos y hábitos.**
+**Tus fotos, PDFs, notas y links, siempre a mano. Con recordatorios, vencimientos y hábitos.**
 Una web app para el iPhone (se instala en la pantalla de inicio) que podés hostear gratis con tu propia cuenta de Supabase y Vercel.
 
 La **IA es opcional**: con una clave de Claude, la app clasifica todo sola y entiende búsquedas como *"la factura de luz de marzo"*. Sin clave funciona igual; solo se apagan esas partes.
@@ -14,6 +14,7 @@ La **IA es opcional**: con una clave de Claude, la app clasifica todo sola y ent
 ## Qué hace
 
 - **Memoria**: guardá fotos (también HEIC del iPhone), PDFs y notas. Varias fotos pueden ir en la misma ficha (frente y dorso de un documento).
+- **Links**: guardá una página, un video o un artículo y se queda con el título, la descripción y la imagen de portada. Pegalo en la app o compartilo desde Safari, YouTube o cualquier app.
 - **Búsqueda**: filtro instantáneo mientras escribís y búsqueda completa en títulos, tags, notas y descripciones.
 - **Vencimientos**: seguros, documentos, garantías… un aviso arriba cuando algo está por vencer.
 - **Datos para copiar**: N° de póliza, patente, CBU, número de cliente, a un toque.
@@ -27,8 +28,9 @@ La **IA es opcional**: con una clave de Claude, la app clasifica todo sola y ent
 
 | | Sin `ANTHROPIC_API_KEY` | Con `ANTHROPIC_API_KEY` |
 |---|---|---|
-| Guardar fotos, PDFs y notas | ✅ | ✅ |
+| Guardar fotos, PDFs, notas y links | ✅ | ✅ |
 | Título y categoría | Del nombre del archivo o de la nota, con una categoría adivinada por palabras clave. Se corrigen con «Editar». | Claude mira la foto o el PDF y pone título, categoría, tags y fecha del documento |
+| Links | Título, descripción e imagen de la página; categoría adivinada por palabras clave | Lo mismo, y además Claude lee la página y pone título, categoría y tags |
 | Vencimiento y datos para copiar | Se cargan a mano | Se detectan solos (póliza, DNI, VTV…) |
 | Búsqueda | Por palabras, en todo lo guardado | Entiende la frase: sinónimos, categoría y fechas ("de marzo", "del año pasado") |
 | Recordatorios | Se cargan con fecha y hora | También escribiéndolos como te salgan: *"pagar la patente el 10 a las 9"* |
@@ -45,6 +47,10 @@ La clave se puede agregar o sacar cuando quieras. En Vercel, después de cambiar
 | Hábitos | Detalle de un hábito | Modo oscuro |
 |---|---|---|
 | ![Hábitos](docs/screenshots/04-habitos.png) | ![Hábito](docs/screenshots/05-habito.png) | ![Modo oscuro](docs/screenshots/06-oscuro.png) |
+
+| Links | Un link guardado | Guardar un link |
+|---|---|---|
+| ![Links](docs/screenshots/07-links.png) | ![Link](docs/screenshots/08-link.png) | ![Guardar un link](docs/screenshots/09-guardar-link.png) |
 
 <sub>Las capturas usan datos de ejemplo.</sub>
 
@@ -64,7 +70,7 @@ Cada persona instala su propia copia: los datos viven en **tu** Supabase y nadie
 ### 1. Supabase (base de datos y archivos)
 1. Creá una cuenta en [supabase.com](https://supabase.com) y un proyecto nuevo (el plan gratis alcanza).
 2. Andá a **SQL Editor → New query** y corré, **en este orden**, cada archivo de [`supabase/`](supabase):
-   `schema.sql`, `02-atajo.sql`, `03-vencimientos-y-paginas.sql`, `04-recordatorios.sql`, `05-datos-y-a-mano.sql`, `06-habitos.sql`.
+   `schema.sql`, `02-atajo.sql`, `03-vencimientos-y-paginas.sql`, `04-recordatorios.sql`, `05-datos-y-a-mano.sql`, `06-habitos.sql`, `07-links.sql`.
    En `04-recordatorios.sql`, cambiá `TU-APP.vercel.app` por la dirección de tu app (la tenés después del paso 4; lo podés volver a correr).
 3. En **Project Settings → API**, copiá la **Project URL** y la **anon / publishable key**.
 
@@ -117,12 +123,12 @@ Recordatorios, resumen diario de vencimientos y avisos de hábitos.
 4. En el iPhone, con la app abierta desde la pantalla de inicio: **⚙️ → Activar avisos**.
 
 ## Atajo de iPhone (opcional)
-Para guardar desde el menú Compartir de cualquier app.
+Para guardar fotos, PDFs y links desde el menú Compartir de cualquier app, con un solo atajo.
 1. Cargá `SUPABASE_SECRET_KEY` en Vercel y volvé a publicar.
 2. En la app: **⚙️ → Generar clave para el Atajo** → copiala.
-3. En la app Atajos, armá un atajo que reciba imágenes y PDFs desde la hoja de compartir y, para cada elemento, haga un `POST` a `https://tu-app.vercel.app/api/atajo` con:
+3. En la app Atajos, armá un atajo que reciba **imágenes, PDFs, URL y texto** desde la hoja de compartir y, para cada elemento (**Repetir con cada elemento**), haga un `POST` a `https://tu-app.vercel.app/api/atajo` con:
    - Encabezado `Authorization: Bearer <tu clave>`
-   - Cuerpo **Formulario**: `archivo` (Archivo) y, opcional, `nota` (Texto)
+   - Cuerpo **Formulario**: `archivo` (Archivo) **y** `url` (Texto), los dos con la misma variable **Elemento repetido**, y opcional `nota` (Texto). Si es foto o PDF se usa el archivo; si no, el link.
    - Después, **Mostrar notificación** con el resultado.
 
 Límite: unos 4,5 MB por archivo (límite de Vercel). Los más pesados, subilos desde la app.
@@ -131,6 +137,8 @@ Límite: unos 4,5 MB por archivo (límite de Vercel). Los más pesados, subilos 
 - **Categorías**: [`src/lib/categories.ts`](src/lib/categories.ts). Las palabras clave para clasificar sin IA están en [`src/lib/basic-classify.ts`](src/lib/basic-classify.ts).
 - **Modelo de Claude y prompts**: [`src/lib/claude.ts`](src/lib/claude.ts).
 - **Zona horaria** de los avisos: `TZ` en [`src/lib/reminders.ts`](src/lib/reminders.ts) (por defecto, Argentina).
+
+Los links los lee tu propio servidor: solo abre direcciones de internet pública (nunca tu red local), con tiempo y tamaño máximos.
 
 ## Costos aproximados
 - Supabase y Vercel: gratis para uso personal (Supabase incluye 1 GB de archivos).

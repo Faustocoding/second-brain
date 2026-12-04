@@ -2,8 +2,9 @@
 
 import { categoryInfo } from "@/lib/categories";
 import { expiryLabel, expiryOf, type ExpiryState } from "@/lib/expiry";
+import { domainOf } from "@/lib/links";
 import type { Item } from "@/lib/types";
-import { IconChevronRight, IconDoc, IconPages, IconPhoto, IconWarning, Spinner } from "./icons";
+import { IconChevronRight, IconDoc, IconLink, IconPages, IconPhoto, IconWarning, Spinner } from "./icons";
 
 export default function ItemCard({
   item,
@@ -21,6 +22,7 @@ export default function ItemCard({
   const ext = (item.file_name?.split(".").pop() ?? "pdf").slice(0, 4).toUpperCase();
   const exp = expiryOf(item);
   const extraPages = item.pages?.length ?? 0;
+  const image = (item.kind === "foto" || item.kind === "link") && thumb;
 
   return (
     <button
@@ -29,11 +31,16 @@ export default function ItemCard({
       className={`card pressable flex flex-col overflow-hidden text-left ${introDelay !== undefined ? "rise-in" : ""}`}
     >
       <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-surface-strong text-muted">
-        {item.kind === "foto" && thumb ? (
+        {image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={thumb} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
         ) : item.kind === "foto" ? (
           <IconPhoto size={30} className="opacity-50" />
+        ) : item.kind === "link" ? (
+          <div className="flex max-w-full flex-col items-center gap-1.5 px-3">
+            <IconLink size={32} strokeWidth={1.6} />
+            <span className="max-w-full truncate text-xs font-medium">{domainOf(item.url)}</span>
+          </div>
         ) : item.kind === "pdf" ? (
           <div className="flex flex-col items-center gap-2">
             <div className="relative">
@@ -52,11 +59,18 @@ export default function ItemCard({
         {cat && (
           <span
             className={`absolute left-2 top-2 flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-[13px] ${
-              item.kind === "foto" && thumb ? "material-dark" : "bg-background/90"
+              image ? "material-dark" : "bg-background/90"
             }`}
             title={cat.label}
           >
             {cat.emoji}
+          </span>
+        )}
+
+        {item.kind === "link" && image && item.status !== "procesando" && (
+          <span className="material-dark absolute bottom-2 left-2 flex h-6 max-w-[calc(100%-1rem)] items-center gap-1 rounded-full px-2 text-[11px] font-semibold">
+            <IconLink size={12} strokeWidth={2.2} className="shrink-0" />
+            <span className="truncate">{domainOf(item.url)}</span>
           </span>
         )}
 
@@ -101,11 +115,13 @@ export function ItemRow({ item, thumb, onOpen }: { item: Item; thumb?: string; o
   return (
     <button onClick={onOpen} className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors duration-100 active:bg-surface-strong">
       <span className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-strong text-muted">
-        {item.kind === "foto" && thumb ? (
+        {(item.kind === "foto" || item.kind === "link") && thumb ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={thumb} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
         ) : item.kind === "foto" ? (
           <IconPhoto size={22} className="opacity-50" />
+        ) : item.kind === "link" ? (
+          <IconLink size={24} strokeWidth={1.7} />
         ) : item.kind === "pdf" ? (
           <>
             <IconDoc size={26} strokeWidth={1.5} />
@@ -134,7 +150,11 @@ export function ItemRow({ item, thumb, onOpen }: { item: Item; thumb?: string; o
               <IconWarning size={12} /> Sin clasificar
             </>
           ) : (
-            <span className="truncate">{[cat ? `${cat.emoji} ${cat.label}` : null, fechaCorta(item.doc_date ?? item.created_at)].filter(Boolean).join(" · ")}</span>
+            <span className="truncate">
+              {[cat ? `${cat.emoji} ${cat.label}` : null, item.kind === "link" ? domainOf(item.url) : fechaCorta(item.doc_date ?? item.created_at)]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
           )}
         </span>
         {item.tags.length > 0 && (
